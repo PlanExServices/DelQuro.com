@@ -32,9 +32,9 @@ const html=readFileSync(join(site,'index.html'),'utf8');assert.match(html,/id="r
 const css=manifest.files.filter(f=>f.path.endsWith('.css')).map(f=>readFileSync(join(site,f.path),'utf8')).join('\n');
 assert.match(css,/https:\/\/fonts\.googleapis\.com/);
 const conf=read('nginx.conf'),docker=read('Dockerfile'),ignore=read('Dockerfile.dockerignore');
-assert.match(docker,/^FROM nginx:1\.30\.8-alpine@sha256:[a-f0-9]{64}$/m);
+assert.ok(docker.split(/\r?\n/).includes('FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce'));
 assert.match(docker,/EXPOSE 80/);assert.match(docker,/127\.0\.0\.1\/health/);
-const copyLines=docker.split('\n').filter(l=>l.startsWith('COPY '));assert.equal(copyLines.length,4);assert.ok(copyLines.every(l=>l.startsWith('COPY deploy/ai-quest/')));
+const copyLines=docker.split(/\r?\n/).filter(l=>l.startsWith('COPY '));assert.equal(copyLines.length,4);assert.ok(copyLines.every(l=>l.startsWith('COPY deploy/ai-quest/')));
 assert.ok(copyLines.every(l=>!l.includes('release-manifest')&&!l.includes('README')));
 assert.match(ignore,/^\*\*$/m);assert.match(ignore,/^!deploy\/ai-quest\/site\/art\/\*\.webp$/m);assert.ok(!ignore.includes('!deploy/**'));
 assert.match(conf,/root \/usr\/share\/nginx\/ai-quest;/);
@@ -43,8 +43,8 @@ assert.match(conf,/font-src 'self' https:\/\/fonts\.gstatic\.com/);assert.match(
 assert.match(conf,/location \/ \{\s*return 404;/);
 assert.match(conf,/immutable/);assert.match(conf,/no-cache, must-revalidate/);
 const rootDocker=readFileSync(join(root,'Dockerfile'),'utf8'),rootIgnore=readFileSync(join(root,'.dockerignore'),'utf8');
-assert.equal(rootDocker.split('\n').find(line=>line.startsWith('FROM ')),docker.split('\n').find(line=>line.startsWith('FROM ')));
-assert.ok(!rootDocker.split('\n').filter(l=>l.startsWith('COPY ')).some(l=>l.includes('deploy/')));
+assert.equal(rootDocker.split(/\r?\n/).find(line=>line.startsWith('FROM ')),docker.split(/\r?\n/).find(line=>line.startsWith('FROM ')));
+assert.ok(!rootDocker.split(/\r?\n/).filter(l=>l.startsWith('COPY ')).some(l=>l.includes('deploy/')));
 assert.ok(!rootIgnore.includes('!deploy'));
 pass('separate pinned container, Docker context allowlist, font-compatible CSP, no shared root publication');
 if(process.argv[2]==='--static'){console.log(JSON.stringify({checks,mode:'structural-only',httpVerified:false,manifestSha256:sha(readFileSync(join(dir,'release-manifest.json')))}));process.exit(0);}
